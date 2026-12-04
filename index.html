@@ -13,7 +13,13 @@
   <meta name="apple-mobile-web-app-title" content="Sezim Air">
   <title>Sezim Air</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Load the newest CSS and JS after every publish: the ?v= number is the
+       time this page was published, so a fresh page never gets old files. -->
+  <script>
+    var SEZIM_V = Date.parse(document.lastModified) || Date.now();
+    document.write('<link rel="stylesheet" href="css/style.css?v=' + SEZIM_V + '">');
+  </script>
+  <noscript><link rel="stylesheet" href="css/style.css"></noscript>
 </head>
 <body>
   <!-- Shared SVG definitions: ink texture for passport stamps, gold for the wings. -->
@@ -43,7 +49,9 @@
     <p class="noscript">Sezim Air: пожалуйста, включи JavaScript. / Please turn on JavaScript.</p>
   </noscript>
 
-  <script src="js/content.js"></script>
-  <script src="js/app.js"></script>
+  <script>
+    document.write('<script src="js/content.js?v=' + SEZIM_V + '"><\/script>' +
+      '<script src="js/app.js?v=' + SEZIM_V + '"><\/script>');
+  </script>
 </body>
 </html>
