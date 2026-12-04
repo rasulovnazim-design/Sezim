@@ -47,7 +47,7 @@ window.SEZIM_CONTENT = {
      button opens YOUR chat directly with her message already typed.
      Leave it as "" and she picks the chat herself instead.
      ------------------------------------------------------------------- */
-  telegramUsername: "",
+  telegramUsername: "nazimrasulov",
 
   /* The message pre-filled when she taps "Reply on Telegram" on the boarding pass. */
   replyMessage: { ru: "Да, я поднимаюсь на борт ✈️", en: "Yes, I'm boarding ✈️" },
