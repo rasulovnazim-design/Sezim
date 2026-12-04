@@ -1037,3 +1037,21 @@ button:disabled { cursor: default; }
 .note-required { margin: -4px 8px 14px; text-align: center; font-size: 14px; color: var(--ink-2); animation: fbIn 0.5s var(--ease) 1.15s both; }
 .fc-note { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--rose); }
 .send-btn.is-empty { opacity: 0.55; }
+
+/* ---------- next flight waits for her answer ---------- */
+.next-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 6px 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--copper);
+  text-align: left;
+}
+.next-lock[hidden] { display: none; }
+.next-lock svg { width: 18px; height: 18px; flex: none; }
+.next-lock + .actions { margin-top: 12px; }
+.btn.is-locked { opacity: 0.45; filter: grayscale(0.7); box-shadow: none; }

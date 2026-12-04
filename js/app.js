@@ -102,6 +102,7 @@
       best: new Array(N).fill(null),
       answers: new Array(N).fill(''),
       opened: new Array(N).fill(false),
+      sent: new Array(N).fill(false),
       stamps: new Array(N).fill(null)
     };
   }
@@ -122,6 +123,7 @@
       const st = Array.isArray(raw.stamps) ? raw.stamps[i] : null;
       if (isISO(st)) s.stamps[i] = st;
       s.opened[i] = Array.isArray(raw.opened) && raw.opened[i] === true;
+      s.sent[i] = Array.isArray(raw.sent) && raw.sent[i] === true;
     }
     if (s.revealSeen) s.opened[N - 1] = true;
     // Stamps must form an unbroken run from the first flight.
@@ -129,15 +131,17 @@
     while (run < N && s.stamps[run]) run++;
     for (let i = run; i < N; i++) s.stamps[i] = null;
     for (let i = 0; i < run; i++) if (s.best[i] == null) s.best[i] = Math.min(PASS, qTotal(i));
-    // A flight is only finished once its note has been opened.
+    // A flight is only finished once its note has been opened and her
+    // answer to the note's question has been sent.
     let done = 0;
-    while (done < run && s.opened[done]) done++;
-    for (let i = done + 1; i < N; i++) { s.stamps[i] = null; s.opened[i] = false; }
+    while (done < run && s.opened[done] && s.sent[done]) done++;
+    for (let i = done + 1; i < N; i++) { s.stamps[i] = null; s.opened[i] = false; s.sent[i] = false; }
     s.unlocked = Math.min(N, done + 1);
     s.planeAt = Number.isInteger(raw.planeAt) ? Math.max(0, Math.min(done, raw.planeAt)) : 0;
     if (done === N) {
       s.completedAt = isISO(raw.completedAt) ? raw.completedAt : s.stamps[N - 1];
-    } else {
+    } else if (!(done === N - 1 && s.stamps[N - 1])) {
+      // Keep the reveal as seen only while she still has the last answer to send.
       s.revealSeen = false;
     }
     return s;
@@ -173,8 +177,10 @@
   const to = (f) => C.cities[f + 1];
   const passed = (f) => !!state.stamps[f];
   const opened = (f) => !!state.opened[f];
-  const complete = (f) => passed(f) && opened(f);
-  // Flights finished in a row from the start: passed AND note opened.
+  const sent = (f) => !!state.sent[f];
+  const complete = (f) => passed(f) && opened(f) && sent(f);
+  // Flights finished in a row from the start: passed, note opened AND her
+  // answer to the note's question sent.
   function passedCount() {
     let n = 0;
     while (n < N && complete(n)) n++;
@@ -183,6 +189,14 @@
   function markOpened(f) {
     if (f == null || f < 0 || f >= N || !passed(f) || state.opened[f]) return;
     state.opened[f] = true;
+    state.unlocked = Math.min(N, passedCount() + 1);
+    if (passedCount() === N && !state.completedAt) state.completedAt = todayISO();
+    save();
+  }
+  function markSent(f) {
+    if (f == null || f < 0 || f >= N || !passed(f) || state.sent[f]) return;
+    state.opened[f] = true;
+    state.sent[f] = true;
     state.unlocked = Math.min(N, passedCount() + 1);
     if (passedCount() === N && !state.completedAt) state.completedAt = todayISO();
     save();
@@ -760,13 +774,14 @@
     const cards = C.flights.map((fl, i) => {
       const unlocked = i < state.unlocked;
       const isDone = complete(i);
-      const waiting = passed(i) && !opened(i);
+      const waiting = passed(i) && !isDone;
+      const needNote = !opened(i);
       const cls = isDone ? 'is-done' : (unlocked ? 'is-current' : 'is-locked');
       const best = state.best[i];
       let foot;
       if (waiting) {
-        foot = '<span class="fc-note">' + T('noteWaiting') + '</span>' +
-          '<span class="fc-cta">' + T(i === N - 1 ? 'openManifestShort' : 'openNoteBtn') + icon('arrow') + '</span>';
+        foot = '<span class="fc-note">' + T(needNote ? 'noteWaiting' : 'answerWaiting') + '</span>' +
+          '<span class="fc-cta">' + T(i === N - 1 ? 'openManifestShort' : (needNote ? 'openNoteBtn' : 'answerBtn')) + icon('arrow') + '</span>';
       } else if (!unlocked) {
         foot = '<span class="fc-lock">' + icon('lock') + T('lockedAfter', { n: C.flights[i - 1].number }) + '</span>';
       } else {
@@ -1005,7 +1020,7 @@
       lower = '<p class="final-teaser">' + T('finalTeaser') + '</p>' +
         '<div class="actions"><button class="btn btn-warm" data-action="go" data-to="manifest">' + T('openManifest') + icon('arrow') + '</button></div>';
     } else {
-      lower = '<section class="note-wrap">' + (noteOpen ? openedNoteHTML(f) : envelopeHTML()) + '</section>';
+      lower = '<section class="note-wrap">' + ((noteOpen || opened(f)) ? openedNoteHTML(f) : envelopeHTML()) + '</section>';
     }
 
     return '<main class="screen screen-landing">' +
@@ -1029,11 +1044,29 @@
       '</button>';
   }
   function openedNoteHTML(f) {
-    return noteHTML(f) + questionCardHTML(f) +
+    return noteHTML(f) + questionCardHTML(f) + nextHTML(f);
+  }
+  /* "Next flight" (or, after the last flight, "Get your boarding pass") stays
+     locked until she has written her answer and tapped Send on Telegram. */
+  function nextHTML(f) {
+    const ok = sent(f);
+    const last = f === N - 1;
+    return '<p class="next-lock" data-lock-for="' + f + '"' + (ok ? ' hidden' : '') + '>' + icon('lock') +
+      '<span>' + T(last ? 'answerRequiredPass' : 'answerRequired') + '</span></p>' +
       '<div class="actions">' +
-      '<button class="btn btn-primary" data-action="go" data-to="map">' + T('nextFlight') + icon('arrow') + '</button>' +
-      '<button class="btn btn-secondary" data-action="go" data-to="passport">' + T('openPassport') + '</button>' +
+      '<button class="btn ' + (last ? 'btn-warm' : 'btn-primary') + ' next-btn' + (ok ? '' : ' is-locked') + '" ' +
+      'data-action="next-flight" data-f="' + f + '" aria-disabled="' + !ok + '">' +
+      T(last ? 'getPass' : 'nextFlight') + icon('arrow') + '</button>' +
+      (last ? '' : '<button class="btn btn-secondary" data-action="go" data-to="passport">' + T('openPassport') + '</button>') +
       '</div>';
+  }
+  function refreshNext(f) {
+    const ok = sent(f);
+    document.querySelectorAll('[data-action="next-flight"][data-f="' + f + '"]').forEach((b) => {
+      b.classList.toggle('is-locked', !ok);
+      b.setAttribute('aria-disabled', String(!ok));
+    });
+    document.querySelectorAll('.next-lock[data-lock-for="' + f + '"]').forEach((el) => { el.hidden = ok; });
   }
 
   function openNote() {
@@ -1070,8 +1103,7 @@
       '<ol class="mf-rows">' + rows + '</ol></section>' +
       '<div class="mf-after"' + (shown ? '' : ' hidden') + '>' +
       '<p class="mf-reveal">' + T('manifestReveal') + '</p>' +
-      noteHTML(N - 1) + questionCardHTML(N - 1) +
-      '<div class="actions"><button class="btn btn-warm" data-action="go" data-to="pass">' + T('getPass') + icon('arrow') + '</button></div>' +
+      noteHTML(N - 1) + questionCardHTML(N - 1) + nextHTML(N - 1) +
       '</div></main>';
   }
 
@@ -1418,6 +1450,20 @@
         }
         break;
       case 'open-note': openNote(); break;
+      case 'next-flight': {
+        const f = Number(el.getAttribute('data-f'));
+        if (sent(f)) { navigate(f === N - 1 ? 'pass' : 'map'); break; }
+        const ta = app.querySelector('textarea[data-answer="' + f + '"]');
+        const card = ta && ta.closest('.qcard');
+        const hint = card && card.querySelector('.send-hint');
+        const empty = !(state.answers[f] || '').trim();
+        if (hint) { hint.className = 'send-hint warn'; hint.textContent = t(empty ? 'answerEmpty' : 'answerSendFirst'); }
+        if (card) card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        if (ta && empty) {
+          try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+        }
+        break;
+      }
       case 'brief-ok': {
         state.briefed = true;
         save();
@@ -1450,6 +1496,8 @@
           break;
         }
         save();
+        markSent(f);
+        refreshNext(f);
         el.setAttribute('href', telegramURL(answerMessage(f, text)));
         if (hint) { hint.className = 'send-hint ok'; hint.textContent = t('answerSent'); }
         break;
@@ -1486,6 +1534,36 @@
     if (sheet) closeSheet();
     render();
   });
+
+  /* Keep her copy up to date. Phones keep an open tab in memory for days,
+     so if a newer version of the site has been published since this page
+     loaded, reload it when she comes back to the tab. Never mid-flight or
+     during the passenger-list reveal. Does nothing when opened from disk. */
+  const loadedAt = Date.parse(document.lastModified);
+  let lastCheck = 0;
+  function checkForUpdate() {
+    if (!/^https?:$/.test(location.protocol) || !window.fetch || !loadedAt) return;
+    if (document.visibilityState === 'hidden' || Date.now() - lastCheck < 20000) return;
+    lastCheck = Date.now();
+    fetch(location.pathname + '?fresh=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+      .then((res) => {
+        const live = Date.parse(res.headers.get('Last-Modified') || '');
+        if (!res.ok || !live || live <= loadedAt + 2000) return;
+        const r = parseRoute();
+        if (r.name === 'flight' || (r.name === 'manifest' && !state.revealSeen)) return;
+        const mark = KEY + ':reloaded-for';
+        try {
+          if (sessionStorage.getItem(mark) === String(live)) return;
+          sessionStorage.setItem(mark, String(live));
+        } catch (e) { return; }
+        save();
+        location.reload();
+      })
+      .catch(() => {});
+  }
+  document.addEventListener('visibilitychange', checkForUpdate);
+  window.addEventListener('pageshow', (ev) => { if (ev.persisted) checkForUpdate(); });
+  setTimeout(checkForUpdate, 1500);
 
   document.documentElement.lang = state.lang;
   render();

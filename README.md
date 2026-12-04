@@ -14,13 +14,14 @@ fictional airline, Sezim Air, and works six flights from London to Bishkek:
 
 Each flight is six questions; four correct answers are needed to land, and she
 can retry as often as she likes. Every landing earns a passport stamp and a
-sealed note from the passenger in seat 1A. **She has to open the note to finish
-the flight**: until she does, the next flight stays locked and the route map
-sends her back to the envelope. Under each note is a clearly marked
-**"Вопрос для тебя" (A question for you)** card with an answer box: she types
-her answer and sends it to you on Telegram. After the last landing the passenger
-list reveals who was in 1A, a boarding pass invites her on a date, and she
-earns her wings certificate. The home screen then counts down to
+sealed note from the passenger in seat 1A. Under each note is a clearly marked
+**"Вопрос для тебя" (A question for you)** card with an answer box.
+**To finish a flight she has to open the note, write her answer and tap
+"Send on Telegram"**: until she does, "Next flight" stays greyed out, the next
+flight stays locked, and the route map sends her back to the note. After the
+last landing the passenger list reveals who was in 1A; the boarding pass
+(the date invitation) also waits until she has answered the last note's
+question. Then she earns her wings certificate. The home screen then counts down to
 1 February 2027.
 
 Russian is the default language; the **EN** button switches to English.
@@ -53,7 +54,9 @@ public repositories, so you need to make it public first.
 instead; the website itself is still reachable by anyone with the link.)
 
 Every time you change a file on `main`, the site updates by itself within a
-minute or two.
+minute or two. If she already has the game open in a tab, it reloads itself
+with the new version the next time she comes back to that tab (never in the
+middle of a flight).
 
 ---
 
