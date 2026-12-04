@@ -41,8 +41,15 @@ window.SEZIM_CONTENT = {
   /* The home screen counts down to this moment (Bishkek time, UTC+6). */
   countdownTo: "2027-02-01T00:00:00+06:00",
 
-  /* The message pre-filled when she taps "Reply on Telegram / WhatsApp".
-     She chooses the chat herself, so no number or username is stored. */
+  /* -------------------------------------------------------------------
+     ★★★ YOUR TELEGRAM ★★★  Put your Telegram username here, without the @
+     (for example "nazim_example"). Then every "Send / Reply on Telegram"
+     button opens YOUR chat directly with her message already typed.
+     Leave it as "" and she picks the chat herself instead.
+     ------------------------------------------------------------------- */
+  telegramUsername: "",
+
+  /* The message pre-filled when she taps "Reply on Telegram" on the boarding pass. */
   replyMessage: { ru: "Да, я поднимаюсь на борт ✈️", en: "Yes, I'm boarding ✈️" },
 
   /* The message she sends when she answers the question in one of your notes.
@@ -548,7 +555,9 @@ window.SEZIM_CONTENT = {
       yourAnswer: "Твой ответ",
       answerPlaceholder: "Напиши свой ответ…",
       sendAnswerLabel: "Отправить ответ Назиму:",
-      answerHint: "Откроется приложение: выбери чат с Назимом и нажми «Отправить».",
+      answerHint: "Откроется Telegram: выбери чат с Назимом и нажми «Отправить».",
+      answerHintDirect: "Откроется чат с Назимом в Telegram: просто нажми «Отправить».",
+      sendTelegram: "Отправить в Telegram",
       answerEmpty: "Сначала напиши ответ 🙂",
       answerSent: "Готово! Если сообщение не ушло, нажми ещё раз. Твой ответ сохранён здесь.",
       questionLabel: "Вопрос:",
@@ -574,8 +583,8 @@ window.SEZIM_CONTENT = {
       invitationLabel: "Приглашение",
       willYouBoard: "Ты поднимешься на борт?",
       replyTelegram: "Ответить в Telegram",
-      replyWhatsApp: "Ответить в WhatsApp",
-      replyHint: "Откроется приложение, а чат ты выберешь сама.",
+      replyHint: "Откроется Telegram, а чат ты выберешь сама.",
+      replyHintDirect: "Откроется чат с Назимом в Telegram.",
       getWings: "Получить крылья",
 
       certTitle: "Сертификат бортпроводника",
@@ -680,7 +689,9 @@ window.SEZIM_CONTENT = {
       yourAnswer: "Your answer",
       answerPlaceholder: "Write your answer…",
       sendAnswerLabel: "Send your answer to Nazim:",
-      answerHint: "The app opens: choose your chat with Nazim and tap Send.",
+      answerHint: "Telegram opens: choose your chat with Nazim and tap Send.",
+      answerHintDirect: "Your chat with Nazim opens in Telegram: just tap Send.",
+      sendTelegram: "Send on Telegram",
       answerEmpty: "Write your answer first 🙂",
       answerSent: "Done! If it didn't send, tap again. Your answer is saved here.",
       questionLabel: "Question:",
@@ -706,8 +717,8 @@ window.SEZIM_CONTENT = {
       invitationLabel: "Invitation",
       willYouBoard: "Will you come aboard?",
       replyTelegram: "Reply on Telegram",
-      replyWhatsApp: "Reply on WhatsApp",
-      replyHint: "The app opens and you choose the chat yourself.",
+      replyHint: "Telegram opens and you choose the chat yourself.",
+      replyHintDirect: "Your chat with Nazim opens in Telegram.",
       getWings: "Collect your wings",
 
       certTitle: "Cabin Crew Certificate",

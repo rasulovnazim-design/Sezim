@@ -594,7 +594,8 @@
   }
 
   /* The question from Nazim's note, with an answer box that sends the
-     answer by Telegram or WhatsApp. She picks the chat herself. */
+     answer by Telegram: straight to Nazim's chat if telegramUsername is set
+     in content.js, otherwise she picks the chat herself. */
   const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
   function noteQuestion(f) {
     const n = C.flights[f].note[state.lang] || C.flights[f].note.ru;
@@ -611,19 +612,21 @@
       answer: String(text).trim()
     });
   }
-  function sendURL(appName, msg) {
-    return appName === 'tg'
-      ? 'https://t.me/share/url?url=' + encodeURIComponent(msg)
-      : 'https://wa.me/?text=' + encodeURIComponent(msg);
+  function telegramUser() {
+    const u = String(C.telegramUsername || '').trim()
+      .replace(/^https?:\/\//i, '').replace(/^(www\.)?(t|telegram)\.me\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+    return /^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u) ? u : '';
+  }
+  function telegramURL(msg) {
+    const u = telegramUser();
+    return u
+      ? 'https://t.me/' + u + '?text=' + encodeURIComponent(msg)
+      : 'https://t.me/share/url?url=' + encodeURIComponent(msg);
   }
   function questionCardHTML(f) {
     const draft = state.answers[f] || '';
     const has = draft.trim() !== '';
     const id = 'ans-' + f + '-' + (++uid);
-    const link = (appName, cls, ic, label) =>
-      '<a class="btn ' + cls + (has ? '' : ' is-empty') + '" data-action="send-answer" data-send="' + appName + '" data-f="' + f + '" ' +
-      'href="' + (has ? esc(sendURL(appName, answerMessage(f, draft))) : '#') + '" target="_blank" rel="noopener noreferrer">' +
-      icon(ic) + label + '</a>';
     return '<section class="qcard" aria-labelledby="' + id + '-l">' +
       '<p class="qcard-label" id="' + id + '-l">' + icon('chat') + T('questionForYou') + '</p>' +
       '<p class="qcard-q">' + esc(noteQuestion(f)) + '</p>' +
@@ -631,24 +634,23 @@
       '<textarea class="answer" id="' + id + '" data-answer="' + f + '" rows="3" maxlength="' + MAX_ANSWER + '" ' +
       'placeholder="' + T('answerPlaceholder') + '">' + esc(draft) + '</textarea>' +
       '<p class="send-label">' + T('sendAnswerLabel') + '</p>' +
-      '<div class="send-row">' +
-      link('tg', 'btn-primary', 'send', 'Telegram') +
-      link('wa', 'btn-warm', 'chat', 'WhatsApp') +
-      '</div>' +
-      '<p class="send-hint" role="status">' + T('answerHint') + '</p>' +
+      '<a class="btn btn-primary send-btn' + (has ? '' : ' is-empty') + '" data-action="send-answer" data-send="tg" data-f="' + f + '" ' +
+      'href="' + (has ? esc(telegramURL(answerMessage(f, draft))) : '#') + '" target="_blank" rel="noopener noreferrer">' +
+      icon('send') + T('sendTelegram') + '</a>' +
+      '<p class="send-hint" role="status">' + T(telegramUser() ? 'answerHintDirect' : 'answerHint') + '</p>' +
       '</section>';
   }
   function updateSendLinks(card, f) {
     if (!card) return;
     const text = (state.answers[f] || '').trim();
     card.querySelectorAll('a[data-send]').forEach((a) => {
-      a.setAttribute('href', text ? sendURL(a.getAttribute('data-send'), answerMessage(f, text)) : '#');
+      a.setAttribute('href', text ? telegramURL(answerMessage(f, text)) : '#');
       a.classList.toggle('is-empty', !text);
     });
     const hint = card.querySelector('.send-hint');
     if (hint && text && hint.classList.contains('warn')) {
       hint.className = 'send-hint';
-      hint.textContent = t('answerHint');
+      hint.textContent = t(telegramUser() ? 'answerHintDirect' : 'answerHint');
     }
   }
 
@@ -1118,10 +1120,9 @@
   function viewPass() {
     const inv = C.invitation || {};
     const msg = L(C.replyMessage);
-    // Both links open the app's own "choose a chat" screen with the message
-    // filled in. No phone number or username is stored anywhere.
-    const tg = sendURL('tg', msg);
-    const wa = sendURL('wa', msg);
+    // Opens Nazim's Telegram chat (or Telegram's chat picker if no username
+    // is set in content.js) with the message filled in.
+    const tg = telegramURL(msg);
     const first = C.cities[0];
     const last = C.cities[C.cities.length - 1];
     return '<main class="screen screen-pass">' +
@@ -1151,9 +1152,8 @@
       '<h2 class="board-q">' + T('willYouBoard') + '</h2>' +
       '<div class="actions">' +
       '<a class="btn btn-primary" href="' + esc(tg) + '" target="_blank" rel="noopener noreferrer">' + icon('send') + T('replyTelegram') + '</a>' +
-      '<a class="btn btn-warm" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">' + icon('chat') + T('replyWhatsApp') + '</a>' +
       '</div>' +
-      '<p class="hint">' + T('replyHint') + '</p>' +
+      '<p class="hint">' + T(telegramUser() ? 'replyHintDirect' : 'replyHint') + '</p>' +
       '<div class="actions"><button class="btn btn-secondary" data-action="go" data-to="wings">' + T('getWings') + '</button></div>' +
       '</main>';
   }
@@ -1450,7 +1450,7 @@
           break;
         }
         save();
-        el.setAttribute('href', sendURL(el.getAttribute('data-send'), answerMessage(f, text)));
+        el.setAttribute('href', telegramURL(answerMessage(f, text)));
         if (hint) { hint.className = 'send-hint ok'; hint.textContent = t('answerSent'); }
         break;
       }

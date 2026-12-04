@@ -18,7 +18,7 @@ sealed note from the passenger in seat 1A. **She has to open the note to finish
 the flight**: until she does, the next flight stays locked and the route map
 sends her back to the envelope. Under each note is a clearly marked
 **"Вопрос для тебя" (A question for you)** card with an answer box: she types
-her answer and sends it to you on Telegram or WhatsApp. After the last landing the passenger
+her answer and sends it to you on Telegram. After the last landing the passenger
 list reveals who was in 1A, a boarding pass invites her on a date, and she
 earns her wings certificate. The home screen then counts down to
 1 February 2027.
@@ -76,7 +76,8 @@ You never need to touch the other files to change words.
 | `her`, `me` | First names (Russian and English spelling). |
 | `invitation` ★ | **The date and plan, on one clearly marked line.** `date` is printed on the boarding pass ("Февраль 2027"); `plan` is the invitation text. |
 | `countdownTo` | When the home-screen countdown ends (1 February 2027, Bishkek time). |
-| `replyMessage` | The message pre-filled when she taps "Reply on Telegram / WhatsApp" on the boarding pass. |
+| `telegramUsername` ★ | Your Telegram username (without @). When set, every Telegram button opens your chat directly. Leave `""` to let her pick the chat. |
+| `replyMessage` | The message pre-filled when she taps "Reply on Telegram" on the boarding pass. |
 | `answerMessage` | The layout of the message she sends when she answers a note's question. |
 | `passMark` | Correct answers needed to land (4). |
 | `flights` | The six flights. Each has a `topic`, six `questions` and your `note`. |
@@ -100,7 +101,7 @@ You never need to touch the other files to change words.
 ## How her answers reach you
 
 **Answers to your note questions.** Under each note she types her answer and
-taps **Telegram** or **WhatsApp**. The app opens with a message ready to send,
+taps **Send on Telegram**. Telegram opens with a message ready to send,
 for example:
 
 ```
@@ -111,16 +112,18 @@ for example:
 Мой ответ: …her answer…
 ```
 
-She picks your chat and taps Send. Her answer is also kept on her phone, so
+If `telegramUsername` is set, it opens your chat directly and she just taps
+Send; otherwise she picks your chat first. Her answer is also kept on her phone, so
 she can reopen it from the Passport and send it again. You can change the
 message layout in `answerMessage` in `js/content.js`.
 
-**The final invitation.** "Reply on Telegram" and "Reply on WhatsApp" on the
-boarding pass open the app with "Да, я поднимаюсь на борт ✈️" ready to send.
+**The final invitation.** "Reply on Telegram" on the boarding pass opens
+Telegram with "Да, я поднимаюсь на борт ✈️" ready to send.
 
-No phone number or username is stored anywhere in the code, which is why she
-picks the chat herself. The game has no server, so answers only reach you as
-these messages.
+The only contact detail the game can hold is the Telegram username in
+`content.js`, and it is visible to anyone who reads the repository. No phone
+number is stored. The game has no server, so answers only reach you as these
+Telegram messages.
 
 ## Progress and privacy
 
