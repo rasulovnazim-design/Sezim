@@ -22,6 +22,7 @@
   const N = C.flights.length;
   const PASS = Number(C.passMark) || 4;
   const KEY = 'sezim-air:v1';
+  const MAX_ANSWER = 1500;
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ------------------------------------------------------------------
@@ -99,6 +100,7 @@
       unlocked: 1,
       planeAt: 0,
       best: new Array(N).fill(null),
+      answers: new Array(N).fill(''),
       stamps: new Array(N).fill(null)
     };
   }
@@ -114,6 +116,8 @@
     for (let i = 0; i < N; i++) {
       const b = Array.isArray(raw.best) ? raw.best[i] : null;
       if (Number.isInteger(b) && b >= 0 && b <= qTotal(i)) s.best[i] = b;
+      const ans = Array.isArray(raw.answers) ? raw.answers[i] : '';
+      if (typeof ans === 'string') s.answers[i] = ans.slice(0, MAX_ANSWER);
       const st = Array.isArray(raw.stamps) ? raw.stamps[i] : null;
       if (isISO(st)) s.stamps[i] = st;
     }
@@ -567,9 +571,67 @@
     return '<article class="note">' +
       '<p class="note-from">' + T('noteFrom') + '</p>' +
       '<p class="note-text">' + esc(n.text) + '</p>' +
-      '<p class="note-q"><strong>' + T('questionLabel') + '</strong> ' + esc(n.question) + '</p>' +
       '<p class="note-sign">' + signed + '</p>' +
       '</article>';
+  }
+
+  /* The question from Nazim's note, with an answer box that sends the
+     answer by Telegram or WhatsApp. She picks the chat herself. */
+  const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+  function noteQuestion(f) {
+    const n = C.flights[f].note[state.lang] || C.flights[f].note.ru;
+    return cap(n.question);
+  }
+  function fill(tpl, vars) {
+    return String(tpl).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+  }
+  function answerMessage(f, text) {
+    return fill(L(C.answerMessage), {
+      flight: C.flights[f].number,
+      city: L(to(f)),
+      question: noteQuestion(f),
+      answer: String(text).trim()
+    });
+  }
+  function sendURL(appName, msg) {
+    return appName === 'tg'
+      ? 'https://t.me/share/url?url=' + encodeURIComponent(msg)
+      : 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }
+  function questionCardHTML(f) {
+    const draft = state.answers[f] || '';
+    const has = draft.trim() !== '';
+    const id = 'ans-' + f + '-' + (++uid);
+    const link = (appName, cls, ic, label) =>
+      '<a class="btn ' + cls + (has ? '' : ' is-empty') + '" data-action="send-answer" data-send="' + appName + '" data-f="' + f + '" ' +
+      'href="' + (has ? esc(sendURL(appName, answerMessage(f, draft))) : '#') + '" target="_blank" rel="noopener noreferrer">' +
+      icon(ic) + label + '</a>';
+    return '<section class="qcard" aria-labelledby="' + id + '-l">' +
+      '<p class="qcard-label" id="' + id + '-l">' + icon('chat') + T('questionForYou') + '</p>' +
+      '<p class="qcard-q">' + esc(noteQuestion(f)) + '</p>' +
+      '<label class="visually-hidden" for="' + id + '">' + T('yourAnswer') + '</label>' +
+      '<textarea class="answer" id="' + id + '" data-answer="' + f + '" rows="3" maxlength="' + MAX_ANSWER + '" ' +
+      'placeholder="' + T('answerPlaceholder') + '">' + esc(draft) + '</textarea>' +
+      '<p class="send-label">' + T('sendAnswerLabel') + '</p>' +
+      '<div class="send-row">' +
+      link('tg', 'btn-primary', 'send', 'Telegram') +
+      link('wa', 'btn-warm', 'chat', 'WhatsApp') +
+      '</div>' +
+      '<p class="send-hint" role="status">' + T('answerHint') + '</p>' +
+      '</section>';
+  }
+  function updateSendLinks(card, f) {
+    if (!card) return;
+    const text = (state.answers[f] || '').trim();
+    card.querySelectorAll('a[data-send]').forEach((a) => {
+      a.setAttribute('href', text ? sendURL(a.getAttribute('data-send'), answerMessage(f, text)) : '#');
+      a.classList.toggle('is-empty', !text);
+    });
+    const hint = card.querySelector('.send-hint');
+    if (hint && text && hint.classList.contains('warn')) {
+      hint.className = 'send-hint';
+      hint.textContent = t('answerHint');
+    }
   }
 
   /* ------------------------------------------------------------------
@@ -920,11 +982,7 @@
       lower = '<p class="final-teaser">' + T('finalTeaser') + '</p>' +
         '<div class="actions"><button class="btn btn-warm" data-action="go" data-to="manifest">' + T('openManifest') + icon('arrow') + '</button></div>';
     } else {
-      lower = '<section class="note-wrap">' + (noteOpen ? noteHTML(f) : envelopeHTML()) + '</section>' +
-        '<div class="actions">' +
-        '<button class="btn btn-primary" data-action="go" data-to="map">' + T('nextFlight') + icon('arrow') + '</button>' +
-        '<button class="btn btn-secondary" data-action="go" data-to="passport">' + T('openPassport') + '</button>' +
-        '</div>';
+      lower = '<section class="note-wrap">' + (noteOpen ? openedNoteHTML(f) : envelopeHTML()) + '</section>';
     }
 
     return '<main class="screen screen-landing">' +
@@ -940,10 +998,18 @@
   }
 
   function envelopeHTML() {
-    return '<button class="envelope" data-action="open-note" aria-label="' + T('noteFrom') + '. ' + T('tapToOpen') + '">' +
+    return '<p class="note-alert"><span class="dot" aria-hidden="true"></span>' + T('noteAlert') + '</p>' +
+      '<button class="envelope" data-action="open-note">' +
       '<span class="seal" aria-hidden="true">' + T('seatValue') + '</span>' +
-      '<span class="env-label" aria-hidden="true">' + T('noteFrom') + '<small>' + T('tapToOpen') + '</small></span>' +
+      '<span class="env-cta">' + T('openNoteBtn') + '</span>' +
       '</button>';
+  }
+  function openedNoteHTML(f) {
+    return noteHTML(f) + questionCardHTML(f) +
+      '<div class="actions">' +
+      '<button class="btn btn-primary" data-action="go" data-to="map">' + T('nextFlight') + icon('arrow') + '</button>' +
+      '<button class="btn btn-secondary" data-action="go" data-to="passport">' + T('openPassport') + '</button>' +
+      '</div>';
   }
 
   function openNote() {
@@ -952,7 +1018,7 @@
     noteOpen = true;
     const wrap = app.querySelector('.note-wrap');
     if (!wrap) return;
-    wrap.innerHTML = noteHTML(r.arg);
+    wrap.innerHTML = openedNoteHTML(r.arg);
     Sound.play('tick');
     later(80, () => wrap.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }));
   }
@@ -979,7 +1045,7 @@
       '<ol class="mf-rows">' + rows + '</ol></section>' +
       '<div class="mf-after"' + (shown ? '' : ' hidden') + '>' +
       '<p class="mf-reveal">' + T('manifestReveal') + '</p>' +
-      noteHTML(N - 1) +
+      noteHTML(N - 1) + questionCardHTML(N - 1) +
       '<div class="actions"><button class="btn btn-warm" data-action="go" data-to="pass">' + T('getPass') + icon('arrow') + '</button></div>' +
       '</div></main>';
   }
@@ -1031,8 +1097,8 @@
     const msg = L(C.replyMessage);
     // Both links open the app's own "choose a chat" screen with the message
     // filled in. No phone number or username is stored anywhere.
-    const tg = 'https://t.me/share/url?url=' + encodeURIComponent(msg);
-    const wa = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    const tg = sendURL('tg', msg);
+    const wa = sendURL('wa', msg);
     const first = C.cities[0];
     const last = C.cities[C.cities.length - 1];
     return '<main class="screen screen-pass">' +
@@ -1158,7 +1224,7 @@
       return '<div class="sheet-grip"></div><h2 id="sheet-h">' + esc(L(to(i))) + '</h2>' +
         '<div class="sheet-meta"><span>' + T('flight') + ' ' + esc(C.flights[i].number) + ' · ' + esc(fmtDate(state.stamps[i])) + '</span>' +
         '<span class="stars" aria-hidden="true">' + starsHTML(starsFor(state.best[i], qTotal(i))) + '</span></div>' +
-        noteHTML(i) +
+        noteHTML(i) + questionCardHTML(i) +
         '<button class="btn btn-secondary" data-action="close-sheet">' + T('close') + '</button>';
     }
     return '';
@@ -1347,6 +1413,23 @@
         break;
       case 'reset': openSheet('reset'); break;
       case 'reset-yes': doReset(); break;
+      case 'send-answer': {
+        const f = Number(el.getAttribute('data-f'));
+        const card = el.closest('.qcard');
+        const hint = card && card.querySelector('.send-hint');
+        const text = (state.answers[f] || '').trim();
+        if (!text) {
+          ev.preventDefault();
+          if (hint) { hint.className = 'send-hint warn'; hint.textContent = t('answerEmpty'); }
+          const ta = card && card.querySelector('textarea');
+          if (ta) ta.focus();
+          break;
+        }
+        save();
+        el.setAttribute('href', sendURL(el.getAttribute('data-send'), answerMessage(f, text)));
+        if (hint) { hint.className = 'send-hint ok'; hint.textContent = t('answerSent'); }
+        break;
+      }
       case 'stamp': {
         const i = Number(el.getAttribute('data-i'));
         if (i === N - 1 && !state.revealSeen) navigate('manifest');
@@ -1355,6 +1438,17 @@
       }
       default: break;
     }
+  });
+
+  let answerTimer = 0;
+  document.addEventListener('input', (ev) => {
+    const ta = ev.target;
+    if (!ta || !ta.matches || !ta.matches('textarea[data-answer]')) return;
+    const f = Number(ta.getAttribute('data-answer'));
+    state.answers[f] = ta.value.slice(0, MAX_ANSWER);
+    clearTimeout(answerTimer);
+    answerTimer = setTimeout(save, 400);
+    updateSendLinks(ta.closest('.qcard'), f);
   });
 
   document.addEventListener('keydown', (ev) => {

@@ -13,8 +13,10 @@ fictional airline, Sezim Air, and works six flights from London to Bishkek:
 | 106 | Almaty → Bishkek | Destinations: greetings, currencies, landmarks |
 
 Each flight is six questions; four correct answers are needed to land, and she
-can retry as often as she likes. Every landing earns a passport stamp and opens
-a note from the passenger in seat 1A. After the last landing the passenger
+can retry as often as she likes. Every landing earns a passport stamp and a
+sealed note from the passenger in seat 1A. Under each note is a clearly marked
+**"Вопрос для тебя" (A question for you)** card with an answer box: she types
+her answer and sends it to you on Telegram or WhatsApp. After the last landing the passenger
 list reveals who was in 1A, a boarding pass invites her on a date, and she
 earns her wings certificate. The home screen then counts down to
 1 February 2027.
@@ -72,7 +74,8 @@ You never need to touch the other files to change words.
 | `her`, `me` | First names (Russian and English spelling). |
 | `invitation` ★ | **The date and plan, on one clearly marked line.** `date` is printed on the boarding pass ("Февраль 2027"); `plan` is the invitation text. |
 | `countdownTo` | When the home-screen countdown ends (1 February 2027, Bishkek time). |
-| `replyMessage` | The message pre-filled when she taps "Reply on Telegram / WhatsApp". |
+| `replyMessage` | The message pre-filled when she taps "Reply on Telegram / WhatsApp" on the boarding pass. |
+| `answerMessage` | The layout of the message she sends when she answers a note's question. |
 | `passMark` | Correct answers needed to land (4). |
 | `flights` | The six flights. Each has a `topic`, six `questions` and your `note`. |
 | `ui` | Button labels and small interface text, in both languages. |
@@ -82,8 +85,8 @@ You never need to touch the other files to change words.
 - **The correct answer is always the first one in each `a: [...]` list.** The
   game shuffles the answers before showing them.
 - Keep the Russian (`ru`) and English (`en`) answers in the same order.
-- Each note has `text` (the message) and `question` (shown after "Вопрос:" /
-  "Question:").
+- Each note has `text` (the message) and `question` (shown in the
+  "Вопрос для тебя" card under the note, with the answer box).
 - Only change text inside the quotes. If you need a quote mark inside your text,
   use «ёлочки» or 'single quotes'.
 - If the page goes blank after an edit, a comma or quote is probably missing.
@@ -92,15 +95,34 @@ You never need to touch the other files to change words.
 
 ---
 
-## How the replies work
+## How her answers reach you
 
-"Reply on Telegram" and "Reply on WhatsApp" open the app with the message
-"Да, я поднимаюсь на борт ✈️" ready to send, and she chooses the chat herself.
-No phone number or username is stored anywhere in the code.
+**Answers to your note questions.** Under each note she types her answer and
+taps **Telegram** or **WhatsApp**. The app opens with a message ready to send,
+for example:
+
+```
+✈️ Sezim Air · рейс 101, Париж
+
+Вопрос: Какие у тебя планы на Новый год? И что загадаешь под бой курантов?
+
+Мой ответ: …her answer…
+```
+
+She picks your chat and taps Send. Her answer is also kept on her phone, so
+she can reopen it from the Passport and send it again. You can change the
+message layout in `answerMessage` in `js/content.js`.
+
+**The final invitation.** "Reply on Telegram" and "Reply on WhatsApp" on the
+boarding pass open the app with "Да, я поднимаюсь на борт ✈️" ready to send.
+
+No phone number or username is stored anywhere in the code, which is why she
+picks the chat herself. The game has no server, so answers only reach you as
+these messages.
 
 ## Progress and privacy
 
-- Progress (unlocked flights, best scores, stamps, language, sound) is saved
+- Progress (unlocked flights, best scores, stamps, her typed answers, language, sound) is saved
   only on her device, in the browser's local storage. Nothing is sent anywhere:
   no accounts, no analytics, no tracking, no external fonts or scripts.
 - If her browser blocks storage (some private modes), the game still works and

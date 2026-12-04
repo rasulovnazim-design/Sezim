@@ -45,6 +45,14 @@ window.SEZIM_CONTENT = {
      She chooses the chat herself, so no number or username is stored. */
   replyMessage: { ru: "Да, я поднимаюсь на борт ✈️", en: "Yes, I'm boarding ✈️" },
 
+  /* The message she sends when she answers the question in one of your notes.
+     {flight}, {city}, {question} and {answer} are filled in by the game.
+     \n means a new line. */
+  answerMessage: {
+    ru: "✈️ Sezim Air · рейс {flight}, {city}\n\nВопрос: {question}\n\nМой ответ: {answer}",
+    en: "✈️ Sezim Air · flight {flight}, {city}\n\nQuestion: {question}\n\nMy answer: {answer}"
+  },
+
   /* How many correct answers out of 6 are needed to land. */
   passMark: 4,
 
@@ -531,6 +539,15 @@ window.SEZIM_CONTENT = {
       bestSoFar: "Лучший результат: {score} из {total}",
       noteFrom: "Записка от пассажира с места 1А",
       tapToOpen: "Нажми, чтобы открыть",
+      noteAlert: "Тебе записка от пассажира с места 1А",
+      openNoteBtn: "Открыть записку",
+      questionForYou: "Вопрос для тебя",
+      yourAnswer: "Твой ответ",
+      answerPlaceholder: "Напиши свой ответ…",
+      sendAnswerLabel: "Отправить ответ Назиму:",
+      answerHint: "Откроется приложение: выбери чат с Назимом и нажми «Отправить».",
+      answerEmpty: "Сначала напиши ответ 🙂",
+      answerSent: "Готово! Если сообщение не ушло, нажми ещё раз. Твой ответ сохранён здесь.",
       questionLabel: "Вопрос:",
       signHidden: "пассажир 1А",
       signRevealed: "Назим, 1А",
@@ -651,6 +668,15 @@ window.SEZIM_CONTENT = {
       bestSoFar: "Best so far: {score} of {total}",
       noteFrom: "A note from the passenger in seat 1A",
       tapToOpen: "Tap to open",
+      noteAlert: "You have a note from the passenger in seat 1A",
+      openNoteBtn: "Open the note",
+      questionForYou: "A question for you",
+      yourAnswer: "Your answer",
+      answerPlaceholder: "Write your answer…",
+      sendAnswerLabel: "Send your answer to Nazim:",
+      answerHint: "The app opens: choose your chat with Nazim and tap Send.",
+      answerEmpty: "Write your answer first 🙂",
+      answerSent: "Done! If it didn't send, tap again. Your answer is saved here.",
       questionLabel: "Question:",
       signHidden: "passenger 1A",
       signRevealed: "Nazim, 1A",
