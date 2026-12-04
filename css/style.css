@@ -1032,3 +1032,7 @@ button:disabled { cursor: default; }
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- note required ---------- */
+.note-required { margin: -4px 8px 14px; text-align: center; font-size: 14px; color: var(--ink-2); animation: fbIn 0.5s var(--ease) 1.15s both; }
+.fc-note { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--rose); }

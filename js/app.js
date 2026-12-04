@@ -101,6 +101,7 @@
       planeAt: 0,
       best: new Array(N).fill(null),
       answers: new Array(N).fill(''),
+      opened: new Array(N).fill(false),
       stamps: new Array(N).fill(null)
     };
   }
@@ -120,15 +121,21 @@
       if (typeof ans === 'string') s.answers[i] = ans.slice(0, MAX_ANSWER);
       const st = Array.isArray(raw.stamps) ? raw.stamps[i] : null;
       if (isISO(st)) s.stamps[i] = st;
+      s.opened[i] = Array.isArray(raw.opened) && raw.opened[i] === true;
     }
+    if (s.revealSeen) s.opened[N - 1] = true;
     // Stamps must form an unbroken run from the first flight.
     let run = 0;
     while (run < N && s.stamps[run]) run++;
     for (let i = run; i < N; i++) s.stamps[i] = null;
     for (let i = 0; i < run; i++) if (s.best[i] == null) s.best[i] = Math.min(PASS, qTotal(i));
-    s.unlocked = Math.min(N, run + 1);
-    s.planeAt = Number.isInteger(raw.planeAt) ? Math.max(0, Math.min(run, raw.planeAt)) : 0;
-    if (run === N) {
+    // A flight is only finished once its note has been opened.
+    let done = 0;
+    while (done < run && s.opened[done]) done++;
+    for (let i = done + 1; i < N; i++) { s.stamps[i] = null; s.opened[i] = false; }
+    s.unlocked = Math.min(N, done + 1);
+    s.planeAt = Number.isInteger(raw.planeAt) ? Math.max(0, Math.min(done, raw.planeAt)) : 0;
+    if (done === N) {
       s.completedAt = isISO(raw.completedAt) ? raw.completedAt : s.stamps[N - 1];
     } else {
       s.revealSeen = false;
@@ -165,11 +172,22 @@
   const from = (f) => C.cities[f];
   const to = (f) => C.cities[f + 1];
   const passed = (f) => !!state.stamps[f];
+  const opened = (f) => !!state.opened[f];
+  const complete = (f) => passed(f) && opened(f);
+  // Flights finished in a row from the start: passed AND note opened.
   function passedCount() {
     let n = 0;
-    while (n < N && passed(n)) n++;
+    while (n < N && complete(n)) n++;
     return n;
   }
+  function markOpened(f) {
+    if (f == null || f < 0 || f >= N || !passed(f) || state.opened[f]) return;
+    state.opened[f] = true;
+    state.unlocked = Math.min(N, passedCount() + 1);
+    if (passedCount() === N && !state.completedAt) state.completedAt = todayISO();
+    save();
+  }
+  const readyForManifest = () => passedCount() >= N - 1 && passed(N - 1);
   const allDone = () => passedCount() === N;
   function starsFor(score, total) {
     if (score == null || score < PASS) return 0;
@@ -642,7 +660,7 @@
     const done = pc === N;
     const issued = isISO(state.issuedAt) ? state.issuedAt.slice(5, 7) + '.' + state.issuedAt.slice(0, 4) : '';
     let dots = '';
-    for (let i = 0; i < N; i++) dots += '<span class="' + (passed(i) ? 'on' : '') + '"></span>';
+    for (let i = 0; i < N; i++) dots += '<span class="' + (complete(i) ? 'on' : '') + '"></span>';
 
     const badge =
       '<section class="badge" aria-label="' + T('crewId') + '">' +
@@ -739,11 +757,15 @@
 
     const cards = C.flights.map((fl, i) => {
       const unlocked = i < state.unlocked;
-      const isDone = passed(i);
+      const isDone = complete(i);
+      const waiting = passed(i) && !opened(i);
       const cls = isDone ? 'is-done' : (unlocked ? 'is-current' : 'is-locked');
       const best = state.best[i];
       let foot;
-      if (!unlocked) {
+      if (waiting) {
+        foot = '<span class="fc-note">' + T('noteWaiting') + '</span>' +
+          '<span class="fc-cta">' + T(i === N - 1 ? 'openManifestShort' : 'openNoteBtn') + icon('arrow') + '</span>';
+      } else if (!unlocked) {
         foot = '<span class="fc-lock">' + icon('lock') + T('lockedAfter', { n: C.flights[i - 1].number }) + '</span>';
       } else {
         foot = '<span class="fc-meta">' +
@@ -753,7 +775,8 @@
           '</span><span class="fc-cta">' + T(isDone ? 'flyAgain' : 'depart') + icon('arrow') + '</span>';
       }
       return '<li class="flight-card ' + cls + '">' +
-        '<button class="flight-btn" ' + (unlocked ? 'data-action="fly" data-i="' + i + '"' : 'disabled') + '>' +
+        '<button class="flight-btn" ' + (waiting ? 'data-action="go" data-to="landing/' + i + '"' :
+          (unlocked ? 'data-action="fly" data-i="' + i + '"' : 'disabled')) + '>' +
         '<span class="fc-row"><span class="fc-no">' + T('flight') + ' ' + esc(fl.number) + '</span>' +
         '<span class="fc-codes">' + esc(from(i).code) + ' → ' + esc(to(i).code) + '</span></span>' +
         '<span class="fc-cities">' + esc(L(from(i))) + ' → ' + esc(L(to(i))) + '</span>' +
@@ -930,9 +953,7 @@
     if (score >= PASS) {
       const firstTime = !state.stamps[f];
       if (firstTime) state.stamps[f] = todayISO();
-      const pc = passedCount();
-      state.unlocked = Math.min(N, pc + 1);
-      if (pc === N && !state.completedAt) state.completedAt = todayISO();
+      state.unlocked = Math.min(N, passedCount() + 1);
       save();
       lastResult = { f: f, score: score, firstTime: firstTime, record: prevBest != null && prevBest >= PASS && score > prevBest };
       quiz = null;
@@ -999,6 +1020,7 @@
 
   function envelopeHTML() {
     return '<p class="note-alert"><span class="dot" aria-hidden="true"></span>' + T('noteAlert') + '</p>' +
+      '<p class="note-required">' + T('noteRequired') + '</p>' +
       '<button class="envelope" data-action="open-note">' +
       '<span class="seal" aria-hidden="true">' + T('seatValue') + '</span>' +
       '<span class="env-cta">' + T('openNoteBtn') + '</span>' +
@@ -1016,6 +1038,7 @@
     const r = parseRoute();
     if (r.name !== 'landing') return;
     noteOpen = true;
+    markOpened(r.arg);
     const wrap = app.querySelector('.note-wrap');
     if (!wrap) return;
     wrap.innerHTML = openedNoteHTML(r.arg);
@@ -1318,8 +1341,9 @@
     // Guards: never show a screen she has not unlocked yet.
     if (r.name === 'flight' && !(r.arg != null && r.arg >= 0 && r.arg < N && r.arg < state.unlocked)) r = redirect('map');
     if (r.name === 'landing' && !(r.arg != null && r.arg >= 0 && r.arg < N && passed(r.arg))) r = redirect('map');
-    if (r.name === 'manifest' && !allDone()) r = redirect('map');
-    if ((r.name === 'pass' || r.name === 'wings') && !(allDone() && state.revealSeen)) r = redirect(allDone() ? 'manifest' : '');
+    if (r.name === 'manifest' && !readyForManifest()) r = redirect('map');
+    if ((r.name === 'pass' || r.name === 'wings') && !(allDone() && state.revealSeen)) r = redirect(readyForManifest() ? 'manifest' : '');
+    if (r.name === 'manifest') markOpened(N - 1);
     if (['home', 'map', 'flight', 'landing', 'manifest', 'pass', 'wings', 'passport'].indexOf(r.name) === -1) r = redirect('');
 
     const key = r.name + '/' + r.arg;
@@ -1433,7 +1457,7 @@
       case 'stamp': {
         const i = Number(el.getAttribute('data-i'));
         if (i === N - 1 && !state.revealSeen) navigate('manifest');
-        else openSheet('stamp', i);
+        else { markOpened(i); openSheet('stamp', i); }
         break;
       }
       default: break;

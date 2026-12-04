@@ -14,7 +14,9 @@ fictional airline, Sezim Air, and works six flights from London to Bishkek:
 
 Each flight is six questions; four correct answers are needed to land, and she
 can retry as often as she likes. Every landing earns a passport stamp and a
-sealed note from the passenger in seat 1A. Under each note is a clearly marked
+sealed note from the passenger in seat 1A. **She has to open the note to finish
+the flight**: until she does, the next flight stays locked and the route map
+sends her back to the envelope. Under each note is a clearly marked
 **"Вопрос для тебя" (A question for you)** card with an answer box: she types
 her answer and sends it to you on Telegram or WhatsApp. After the last landing the passenger
 list reveals who was in 1A, a boarding pass invites her on a date, and she
